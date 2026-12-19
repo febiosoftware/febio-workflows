@@ -1,6 +1,10 @@
 on:
   workflow_call:
     inputs:
+      checkout-ref:
+        default: ""
+        required: false
+        type: string
       shell:
         required: false
         default: bash
@@ -83,6 +87,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.checkout-ref }}
           submodules: true
       - name: Build
         id: build
@@ -130,6 +135,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.checkout-ref }}
           fetch-depth: 1
           submodules: true
       - name: Tests

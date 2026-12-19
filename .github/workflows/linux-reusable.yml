@@ -1,6 +1,10 @@
 on:
   workflow_call:
     inputs:
+      checkout-ref:
+        default: ""
+        required: false
+        type: string
       package-name:
         required: true
         type: string
@@ -72,6 +76,7 @@ jobs:
       - name: Checkout ${{ inputs.package-name }}
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.checkout-ref }}
           submodules: 'true'
       - name: Build ${{ inputs.package-name }}
         id: build
@@ -118,6 +123,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.checkout-ref }}
           submodules: 'true'
       - name: Tests
         uses: febiosoftware/febio-workflows/.github/actions/run-tests@develop
