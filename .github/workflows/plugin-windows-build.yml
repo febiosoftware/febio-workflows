@@ -14,8 +14,6 @@ jobs:
     build:
         name: Build plugin
         runs-on: [self-hosted, Windows]
-        env:
-          PLUGIN_NAME: ${{ github.event.repository.name }} # we're assuming that the repo name is also the plugin file name
         steps:
             # Checkout the plugin repository so we can build it
             - name: Checkout repository
@@ -46,15 +44,13 @@ jobs:
               run: |
                 cmake -S . -B build "-DCMAKE_PREFIX_PATH=$GITHUB_WORKSPACE/febio4-sdk" -DCMAKE_BUILD_TYPE=Release
                 cmake --build build --config Release --parallel
-                plugin_path="build/Release/${PLUGIN_NAME}.dll"
-                test -f "$plugin_path"
+                plugin_path="build/Release/*.dll"
                 echo "plugin-path=$plugin_path" >> "$GITHUB_OUTPUT"
-
             # This step uploads the built plugin as an artifact of the workflow run
             - name: Upload plugin
               uses: actions/upload-artifact@v7
               with:
-                name: ${{ env.PLUGIN_NAME }}-Windows-X64
+                name: ${{ github.event.repository.name }}-Windows-X64
                 path: ${{ steps.build.outputs.plugin-path }}
                 if-no-files-found: error
             - name: Publish plugin
