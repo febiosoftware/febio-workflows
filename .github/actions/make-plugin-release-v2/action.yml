@@ -1,0 +1,37 @@
+name: 'Upload plugin'
+description: 'Creates plugin release and uploads artifacts'
+inputs:
+  os-arg:
+    required: true
+    type: string
+  febio-version:
+    required: true
+    type: string
+  plugin-version:
+    required: true
+    type: string
+  dev-flag:
+    required: false
+    default: 
+    type: string
+  path-pattern:
+    required: true
+    type: string
+
+runs:
+  using: "composite"
+  steps:
+    - name: Make plugin release
+      shell: bash
+      run: |
+        REPO_NAME=${GITHUB_REPOSITORY#*/}
+        OS_ARG=${{ inputs.os-arg }}
+        FEBIO_VER=${{ inputs.febio-version }}
+        DEV_FLAG=${{ inputs.dev-flag }}
+        PLUGIN_VERSION=${{ inputs.plugin-version }}
+
+        ssh repo "mkdir -p /serverRoot/pluginRepo/files/$REPO_NAME/develop/stage"
+
+        scp ${{ inputs.path-pattern }} repo:/serverRoot/pluginRepo/files/$REPO_NAME/develop/stage/
+        
+        ssh repo "python3 /serverCode/serverTools/pluginTools.py $REPO_NAME $PLUGIN_VERSION $FEBIO_VER $OS_ARG $DEV_FLAG"
