@@ -14,11 +14,6 @@ jobs:
     build:
         name: Build plugin
         runs-on: [self-hosted, Windows]
-        # add some concurrency control.
-        # Currently this is redundant since there is only one windows runner and two jobs won't run concurrently.
-        concurrency:
-            group: plugin-windows-${{ github.repository }}
-            cancel-in-progress: false
         env:
           PLUGIN_NAME: ${{ github.event.repository.name }} # we're assuming that the repo name is also the plugin file name
         steps:
@@ -62,7 +57,7 @@ jobs:
                 if-no-files-found: error
             - name: Publish plugin
               if: ${{ inputs.publish }}
-              uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release@refactor/make-plugin-release
+              uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release-v2@develop
               with:
                 os-arg: -w
                 febio-version: ${{ steps.get-sdk.outputs.febio-version }}

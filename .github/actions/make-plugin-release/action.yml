@@ -1,13 +1,10 @@
-name: 'Upload plugin'
-description: 'Creates plugin release and uploads artifacts'
+name: 'Upload '
+description: 'Creates SDK and Uploads artifacts'
 inputs:
   os-arg:
     required: true
     type: string
   febio-version:
-    required: true
-    type: string
-  plugin-version:
     required: true
     type: string
   dev-flag:
@@ -24,11 +21,20 @@ runs:
     - name: Make plugin release
       shell: bash
       run: |
+        # find the version.h file
+        VERSION_H=$(find . -path "./febio4-sdk" -prune -o -type f -name "version.h" -print -quit)
+        VERSION_H=$(realpath "$VERSION_H")
+
+        # extract the version 
+        major=$(grep '#define VERSION' $VERSION_H | awk '{print $NF}' | tr -d '\r')
+        minor=$(grep '#define SUBVERSION' $VERSION_H | awk '{print $NF}' | tr -d '\r')
+        patch=$(grep '#define SUBSUBVERSION' $VERSION_H | awk '{print $NF}' | tr -d '\r')
+        PLUGIN_VERSION=$major.$minor.$patch
+
         REPO_NAME=${GITHUB_REPOSITORY#*/}
         OS_ARG=${{ inputs.os-arg }}
         FEBIO_VER=${{ inputs.febio-version }}
         DEV_FLAG=${{ inputs.dev-flag }}
-        PLUGIN_VERSION=${{ inputs.plugin-version }}
 
         ssh repo "mkdir -p /serverRoot/pluginRepo/files/$REPO_NAME/develop/stage"
 
