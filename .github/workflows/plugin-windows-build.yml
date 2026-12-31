@@ -73,6 +73,7 @@ jobs:
                 test -f Verify/suite.toml
                 febiotest run Verify/suite.toml \
                   --febio "$(cygpath -w "$GITHUB_WORKSPACE/febio-runtime/febio4.exe")" \
+                  --baseline Verify/gold_standard.json \
                   --output Verify/ci-results.json
             # Upload the verification results as an artifact of the workflow run
             - name: Upload verification results
