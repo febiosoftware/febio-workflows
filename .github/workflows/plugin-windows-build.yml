@@ -41,19 +41,21 @@ jobs:
                 arch: X64
             # This step configures and builds the plugin using CMake
             - name: Configure and build
-              shell: pwsh
+              id: build
+              shell: bash
               run: |
-                cmake -S . -B build "-DCMAKE_PREFIX_PATH=$env:GITHUB_WORKSPACE\febio4-sdk"
-                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
+                cmake -S . -B build "-DCMAKE_PREFIX_PATH=$GITHUB_WORKSPACE/febio4-sdk" -DCMAKE_BUILD_TYPE=Release
                 cmake --build build --config Release --parallel
-                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                plugin_path="build/Release/${PLUGIN_NAME}.dll"
+                test -f "$plugin_path"
+                echo "plugin-path=$plugin_path" >> "$GITHUB_OUTPUT"
+
             # This step uploads the built plugin as an artifact of the workflow run
             - name: Upload plugin
               uses: actions/upload-artifact@v7
               with:
                 name: ${{ env.PLUGIN_NAME }}-Windows-X64
-                path: build/Release/${{ env.PLUGIN_NAME }}.dll
+                path: ${{ steps.build.outputs.plugin-path }}
                 if-no-files-found: error
             - name: Publish plugin
               if: ${{ inputs.publish }}
@@ -63,4 +65,4 @@ jobs:
                 febio-version: ${{ steps.get-sdk.outputs.febio-version }}
                 plugin-version: ${{ steps.plugin-version.outputs.plugin-version }}
                 dev-flag: -d
-                path-pattern: build/Release/${{ env.PLUGIN_NAME }}.dll
+                path-pattern: ${{ steps.build.outputs.plugin-path }}
