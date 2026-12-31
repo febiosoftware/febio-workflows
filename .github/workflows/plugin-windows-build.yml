@@ -18,7 +18,7 @@ jobs:
             # Checkout the plugin repository so we can build it
             - name: Checkout repository
               uses: actions/checkout@v6
-            # Get the plugin version from the version.h file (we need it to pass to the plugin release step)
+            # Get the plugin version from the version.h file (we need it to pass to the plugin release step later)
             - name: Get plugin version
               if: ${{ inputs.publish }}
               id: plugin-version
@@ -46,6 +46,44 @@ jobs:
                 cmake --build build --config Release --parallel
                 plugin_path="build/Release/*.dll"
                 echo "plugin-path=$plugin_path" >> "$GITHUB_OUTPUT"
+            # Before we can run the test suite, we need to download the FEBio runtime
+            - name: Download FEBio runtime
+              shell: bash
+              run: |
+                scp shell:/uufs/sci.utah.edu/projects/Weiss/ci/runtime/febio4-runtime-Windows-X64.zip runtime.zip
+                mkdir -p febio-runtime
+                python -m zipfile -e runtime.zip febio-runtime
+                test -f febio-runtime/febio4.exe
+            # Create an FEBio configuration file that specifies the plugin import folder
+            - name: Configure FEBio
+              shell: bash
+              run: |
+                plugin_dir=$(cygpath -w "$GITHUB_WORKSPACE/build/Release" | sed 's|\\|/|g')
+                cat > febio-runtime/febio.xml <<EOF
+                <?xml version="1.0" encoding="UTF-8"?>
+                <febio_config version="3.0">
+                  <default_linear_solver>pardiso</default_linear_solver>
+                  <import_folder>${plugin_dir}</import_folder>
+                </febio_config>
+                EOF
+            # Run the verification tests using the configured FEBio runtime and plugin
+            - name: Run verification
+              shell: bash
+              run: |
+                test -f Verify/suite.toml
+                febiotest run Verify/suite.toml \
+                  --febio "$(cygpath -w "$GITHUB_WORKSPACE/febio-runtime/febio4.exe")" \
+                  --output Verify/ci-results.json
+            # Upload the verification results as an artifact of the workflow run
+            - name: Upload verification results
+              if: ${{ always() }}
+              uses: actions/upload-artifact@v7
+              with:
+                name: ${{ github.event.repository.name }}-Windows-X64-verification
+                path: |
+                  Verify/ci-results.json
+                  Verify/*.log
+                if-no-files-found: warn
             # This step uploads the built plugin as an artifact of the workflow run
             - name: Upload plugin
               uses: actions/upload-artifact@v7
