@@ -25,6 +25,18 @@ jobs:
             # Checkout the plugin repository so we can build it
             - name: Checkout repository
               uses: actions/checkout@v6
+            # Get the plugin version from the version.h file (we need it to pass to the plugin release step)
+            - name: Get plugin version
+              if: ${{ inputs.publish }}
+              id: plugin-version
+              shell: bash
+              run: |
+                VERSION_H=$(find . -path "./febio4-sdk" -prune -o -type f -name "version.h" -print -quit)
+                VERSION_H=$(realpath "$VERSION_H")
+                major=$(grep '#define VERSION' "$VERSION_H" | awk '{print $NF}' | tr -d '\r')
+                minor=$(grep '#define SUBVERSION' "$VERSION_H" | awk '{print $NF}' | tr -d '\r')
+                patch=$(grep '#define SUBSUBVERSION' "$VERSION_H" | awk '{print $NF}' | tr -d '\r')
+                echo "plugin-version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
             # The plugin needs the FEBio SDK to build
             - name: Get FEBio SDK
               id: get-sdk
@@ -50,9 +62,10 @@ jobs:
                 if-no-files-found: error
             - name: Publish plugin
               if: ${{ inputs.publish }}
-              uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release@develop
+              uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release@refactor/make-plugin-release
               with:
                 os-arg: -w
                 febio-version: ${{ steps.get-sdk.outputs.febio-version }}
+                plugin-version: ${{ steps.plugin-version.outputs.plugin-version }}
                 dev-flag: -d
                 path-pattern: build/Release/${{ env.PLUGIN_NAME }}.dll
