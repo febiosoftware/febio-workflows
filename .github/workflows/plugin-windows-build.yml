@@ -62,7 +62,7 @@ jobs:
                 cat > febio-runtime/febio.xml <<EOF
                 <?xml version="1.0" encoding="UTF-8"?>
                 <febio_config version="3.0">
-                  <default_linear_solver>pardiso</default_linear_solver>
+                  <default_linear_solver type="pardiso"/>
                   <import_folder>${plugin_dir}</import_folder>
                 </febio_config>
                 EOF
