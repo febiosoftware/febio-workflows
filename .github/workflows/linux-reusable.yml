@@ -168,3 +168,13 @@ jobs:
         if: ${{ inputs.package-sdk }}
         run: |
           scp sdk/sdk.zip shell:/uufs/sci.utah.edu/projects/Weiss/ci/sdk/${{ inputs.package-name }}-sdk-${{inputs.os}}-${{inputs.arch}}.zip
+      - name: Publish runtime
+        if: ${{ inputs.package-name == 'febio4' && inputs.package-sdk }}
+        shell: bash
+        run: |
+          test -f cmbuild/bin/febio4
+          test -d cmbuild/lib
+          rm -f runtime.zip
+          (cd cmbuild && zip -r ../runtime.zip bin lib)
+          ssh shell "mkdir -p /uufs/sci.utah.edu/projects/Weiss/ci/runtime"
+          scp runtime.zip shell:/uufs/sci.utah.edu/projects/Weiss/ci/runtime/${{ inputs.package-name }}-runtime-${{ inputs.os }}-${{ inputs.arch }}.zip
