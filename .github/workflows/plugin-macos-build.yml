@@ -57,8 +57,8 @@ jobs:
               if: ${{ inputs.publish }}
               uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release-v2@develop
               with:
-                os-arg: -m
+                os: macOS
+                develop: true
                 febio-version: ${{ steps.get-sdk.outputs.febio-version }}
                 plugin-version: ${{ steps.plugin-version.outputs.plugin-version }}
-                dev-flag: -d
                 path-pattern: ${{ steps.build.outputs.plugin-path }}

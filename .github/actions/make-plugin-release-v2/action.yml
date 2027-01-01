@@ -1,22 +1,22 @@
 name: 'Upload plugin'
 description: 'Creates plugin release and uploads artifacts'
 inputs:
-  os-arg:
+  os:
+    description: Operating system for the plugin (Windows, Linux, macOS)
     required: true
-    type: string
   febio-version:
+    description: FEBio version required for the plugin
     required: true
-    type: string
   plugin-version:
+    description: Version of the plugin being released
     required: true
-    type: string
-  dev-flag:
+  develop:
+    description: Whether this is a development release
     required: false
-    default: 
-    type: string
+    default: "false"
   path-pattern:
+    description: Path pattern to the plugin files to upload
     required: true
-    type: string
 
 runs:
   using: "composite"
@@ -25,13 +25,21 @@ runs:
       shell: bash
       run: |
         REPO_NAME=${GITHUB_REPOSITORY#*/}
-        OS_ARG=${{ inputs.os-arg }}
+        case "${{ inputs.os }}" in
+        Windows) OS_ARG="-w" ;;
+        Linux)   OS_ARG="-l" ;;
+        macOS)   OS_ARG="-m" ;;
+        *)
+          echo "Unsupported OS: ${{ inputs.os }}"
+          exit 1
+          ;;
+        esac
         FEBIO_VER=${{ inputs.febio-version }}
-        DEV_FLAG=${{ inputs.dev-flag }}
+        DEV_FLAG=""
+        if [ "${{ inputs.develop }}" = "true" ]; then
+          DEV_FLAG="-d"
+        fi
         PLUGIN_VERSION=${{ inputs.plugin-version }}
-
         ssh repo "mkdir -p /serverRoot/pluginRepo/files/$REPO_NAME/develop/stage"
-
         scp ${{ inputs.path-pattern }} repo:/serverRoot/pluginRepo/files/$REPO_NAME/develop/stage/
-        
         ssh repo "python3 /serverCode/serverTools/pluginTools.py $REPO_NAME $PLUGIN_VERSION $FEBIO_VER $OS_ARG $DEV_FLAG"
