@@ -53,6 +53,48 @@ jobs:
                 name: ${{ github.event.repository.name }}-Linux-X64
                 path: ${{ steps.build.outputs.plugin-path }}
                 if-no-files-found: error
+            # Before we can run the test suite, we need to download the FEBio runtime
+            - name: Download FEBio runtime
+              shell: bash
+              run: |
+                scp shell:/uufs/sci.utah.edu/projects/Weiss/ci/runtime/febio4-runtime-Linux-X64.zip runtime.zip
+                mkdir -p febio-runtime
+                unzip -o runtime.zip -d febio-runtime
+                test -f febio-runtime/bin/febio4
+                chmod +x febio-runtime/bin/febio4
+            # Create an FEBio configuration file that specifies the plugin import folder
+            - name: Configure FEBio
+              shell: bash
+              run: |
+                plugin_dir="$GITHUB_WORKSPACE/build/lib"
+                cat > febio-runtime/bin/febio.xml <<EOF
+                <?xml version="1.0" encoding="UTF-8"?>
+                <febio_config version="3.0">
+                  <default_linear_solver type="pardiso"/>
+                  <import_folder>${plugin_dir}</import_folder>
+                </febio_config>
+                EOF
+            # Run the verification tests using the configured FEBio runtime and plugin
+            - name: Run verification
+              shell: bash
+              run: |
+                test -f Verify/suite.toml
+                febiotest run Verify/suite.toml \
+                  --febio "$GITHUB_WORKSPACE/febio-runtime/bin/febio4" \
+                  --baseline Verify/gold_standard.json \
+                  --output Verify/ci-results.json \
+                  --force-color
+            # Upload the verification results as an artifact of the workflow run
+            - name: Upload verification results
+              if: ${{ always() }}
+              uses: actions/upload-artifact@v7
+              with:
+                name: ${{ github.event.repository.name }}-Linux-X64-verification
+                path: |
+                  Verify/ci-results.json
+                  Verify/*.log
+                if-no-files-found: warn
+            # Make a dev release on the server
             - name: Publish plugin
               if: ${{ inputs.publish }}
               uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release-v2@develop
