@@ -46,6 +46,13 @@ jobs:
                 cmake --build build --config Release --parallel
                 plugin_path="build/Release/*.dll"
                 echo "plugin-path=$plugin_path" >> "$GITHUB_OUTPUT"
+            # This step uploads the built plugin as an artifact of the workflow run
+            - name: Upload plugin
+              uses: actions/upload-artifact@v7
+              with:
+                name: ${{ github.event.repository.name }}-Windows-X64
+                path: ${{ steps.build.outputs.plugin-path }}
+                if-no-files-found: error
             # Before we can run the test suite, we need to download the FEBio runtime
             - name: Download FEBio runtime
               shell: bash
@@ -86,13 +93,7 @@ jobs:
                   Verify/ci-results.json
                   Verify/*.log
                 if-no-files-found: warn
-            # This step uploads the built plugin as an artifact of the workflow run
-            - name: Upload plugin
-              uses: actions/upload-artifact@v7
-              with:
-                name: ${{ github.event.repository.name }}-Windows-X64
-                path: ${{ steps.build.outputs.plugin-path }}
-                if-no-files-found: error
+            # Make a dev release on the server
             - name: Publish plugin
               if: ${{ inputs.publish }}
               uses: febiosoftware/febio-workflows/.github/actions/make-plugin-release-v2@develop
